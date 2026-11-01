@@ -1,8 +1,9 @@
 // みんなで鍵解除の画面
-import { VERSION, Bits, BLOCK, groups, pad } from './shared/rules.js?v=0.1.0';
-import { Net, getBin, getJson, postJson } from './net.js?v=0.1.0';
-import { PAGE_URL, IS_LOCAL } from './config.js?v=0.1.0';
-import * as fx from './fx.js?v=0.1.0';
+import { VERSION, Bits, BLOCK, groups, pad } from './shared/rules.js?v=0.1.1';
+import { Net, getBin, getJson, postJson } from './net.js?v=0.1.1';
+import { PAGE_URL, IS_LOCAL, HASHTAG, SITE_LABEL } from './config.js?v=0.1.1';
+import { makeCard } from './share-card.js?v=0.1.1';
+import * as fx from './fx.js?v=0.1.1';
 
 // ---------- 小さな道具 ----------
 
@@ -56,6 +57,8 @@ function randInt(n) {
   for (;;) { crypto.getRandomValues(a); if (a[0] < lim) return a[0] % n; }
 }
 const tag = (w) => `#${pad(w || 0, 4)}`;
+// スマホ・タブレット（X のリンクは同じタブで開く）。iPad は Mac の名乗りで指が使える
+const MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 
 // 端末の印（名前はサーバーがここから決める。自由入力はなし）
 function devToken() {
@@ -941,35 +944,164 @@ function renderRecords() {
   if (box.dataset.sig !== sig) { box.replaceChildren(...rows); box.dataset.sig = sig; }
 }
 
+// 共有の文（開いているあいだは開いた鍵のこと。答えは開いたあとなので出してよい）
 function shareText() {
-  if (!S.stage) return 'みんなで鍵を開けよう！ 🔐';
+  if (!S.stage) return `みんなで鍵を開けよう！ 🔐 ${HASHTAG}`;
   const st = S.stage;
-  if (st.phase === 'done') return 'みんなで8桁の鍵まで全部開けた！🏆 #みんなで鍵解除';
-  if (S.best) return `みんなで${S.best}桁の鍵を開けた！🔓 いまは${st.k}桁に挑戦中（試した ${fmtPct(st.tried, st.N)}） #みんなで鍵解除`;
-  return `みんなで鍵を開けよう！🔐 いまは${st.k}桁の鍵に挑戦中。だれかが試した番号は全員の画面で選べなくなる #みんなで鍵解除`;
+  if (st.phase === 'done') return `みんなで8桁の鍵まで全部開けた！🏆 ${HASHTAG}`;
+  if (st.phase === 'open' && st.opened) {
+    const r = st.opened;
+    const next = r.k < 8 ? `・次は${r.k + 1}桁に挑戦` : '';
+    return openedByMe(r)
+      ? `${r.k}桁の鍵を開けた！🔓 答えは ${r.answer}（みんなで${fmt(r.tries)}回目）${next} ${HASHTAG}`
+      : `みんなで${r.k}桁の鍵を開けた！🔓 答えは ${r.answer}${next} ${HASHTAG}`;
+  }
+  if (S.best) return `みんなで${S.best}桁の鍵を開けた！🔓 いまは${st.k}桁に挑戦中（試した ${fmtPct(st.tried, st.N)}） ${HASHTAG}`;
+  return `みんなで鍵を開けよう！🔐 いまは${st.k}桁の鍵に挑戦中。だれかが試した番号は全員の画面で選べなくなる ${HASHTAG}`;
+}
+
+const xHref = (text) => `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(PAGE_URL)}`;
+// X の投稿画面へのふつうのリンク（スクリプトでは開かない。iPhone で X のアプリに切りかわらず空のタブが残るため）
+//   スマホは同じタブ、PC は新しいタブ
+function setXLink(a, text) {
+  a.href = xHref(text);
+  if (MOBILE) a.removeAttribute('target');
+  else { a.target = '_blank'; a.rel = 'noopener'; }
 }
 
 function renderShare() {
   const text = shareText();
   $('#share-text').textContent = text;
-  const href = `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(PAGE_URL)}`;
-  $('#share-x').href = href;
-  $('#cel-x').href = href;
+  $('#share-x').href = xHref(text);
+  $('#cel-x').href = xHref(text);
 }
 
-async function shareDevice() {
+// 自分が開けたか（その段で自分が試した番号が答え）
+function openedByMe(rec) {
+  const n = parseInt(rec.answer, 10);
+  return !!S.stage && S.stage.sid === rec.sid && (S.pend.has(n) || S.mine.has(n));
+}
+
+// ---------- 共有（結果の画像つき） ----------
+
+// 画像に描く中身。数字はここで画面と同じ形に整える
+//   いま挑戦中の鍵の答えは、サーバーが開くまで送ってこない（画面にもない）ので、画像にも入らない
+function cardModel() {
+  const st = S.stage;
+  if (st?.phase === 'done') return modelDone();
+  if (st?.phase === 'open' && st.opened) return modelOpen(st.opened);
+  return modelInvite();
+}
+function modelInvite() {
+  const st = S.stage || { k: 1, N: 10, tried: 0, players: 0 };
+  return {
+    kind: 'invite', k: st.k, tag: HASHTAG, site: SITE_LABEL,
+    tried: fmt(st.tried), total: fmtBig(st.N), pct: fmtPct(st.tried, st.N), ratio: Math.min(1, st.tried / st.N),
+    stats: [
+      { label: 'いま挑戦中', value: `${fmt(Math.max(1, S.on))}人` },
+      { label: 'この鍵に参加', value: `${fmt(st.players || 0)}人` },
+      { label: 'これまでの記録', value: S.best ? `${S.best}桁` : 'これから' },
+    ],
+  };
+}
+function modelOpen(rec) {
+  return {
+    kind: 'open', k: rec.k, tag: HASHTAG, site: SITE_LABEL, answer: String(rec.answer), by: rec.by, me: openedByMe(rec),
+    stats: [
+      { label: 'かかった時間', value: fmtDur(rec.ms) },
+      { label: '試した数', value: `${fmt(rec.tries)}回` },
+      { label: '参加', value: `${fmt(rec.players)}人` },
+    ],
+  };
+}
+function modelDone(recs = S.records) {
+  const last = recs[recs.length - 1];
+  return {
+    kind: 'done', k: 8, tag: HASHTAG, site: SITE_LABEL, answer: last ? String(last.answer) : '',
+    stats: [
+      { label: 'かかった時間（計）', value: fmtDur(recs.reduce((a, r) => a + (r.ms || 0), 0)) },
+      { label: '試した数（計）', value: `${fmt(recs.reduce((a, r) => a + (r.tries || 0), 0))}回` },
+      { label: '参加（最多）', value: `${fmt(Math.max(0, ...recs.map((r) => r.players || 0)))}人` },
+    ],
+  };
+}
+
+// 共有の窓。画像は窓を開いたときに作り、「画像を保存」（<a download>）の href に blob URL を先に入れておく
+//   （押してから画像を作らない。押せばそのままダウンロードになる）。blob URL は窓を閉じたとき・作りなおしたときに片づける
+const Share = { seq: 0, kind: '', model: null, text: '', file: null, url: '', opener: null };
+const SHEET_TITLE = { invite: 'みんなを呼ぶ', open: '開いた鍵を共有', done: '全段クリアを共有' };
+
+function dropShareUrl() {
+  if (Share.url) { URL.revokeObjectURL(Share.url); Share.url = ''; }
+  const save = $('#sh-save');
+  save.removeAttribute('href');
+  save.setAttribute('aria-disabled', 'true');
+  $('#sh-img').removeAttribute('src');
+}
+
+function openShare() {
+  const my = ++Share.seq;
+  const model = cardModel();
   const text = shareText();
+  Object.assign(Share, { kind: model.kind, model, text, file: null });
+  if (!Share.opener) Share.opener = document.activeElement;
+  dropShareUrl();
+  $('#sh-title').textContent = SHEET_TITLE[model.kind] || '結果を共有';
+  $('#sh-text').replaceChildren(text, el('span', { class: 'sh-url' }, PAGE_URL));
+  const img = $('#sh-img');
+  img.hidden = true;
+  $('#sh-wait').textContent = '画像を作っています…';
+  $('#sh-wait').hidden = false;
+  const save = $('#sh-save');
+  save.hidden = false;
+  setXLink($('#sh-x'), text);
+  $('#share-sheet').hidden = false;
+  $('#sh-card').focus({ preventScroll: true });
+  makeCard(model).then((blob) => {
+    if (my !== Share.seq) return;
+    Share.file = new File([blob], `kagi-${model.kind}-${model.k}.png`, { type: 'image/png' }); // 名前は英数字（保存するときのファイル名）
+    Share.url = URL.createObjectURL(blob);
+    img.src = Share.url;
+    img.hidden = false;
+    $('#sh-wait').hidden = true;
+    save.href = Share.url;
+    save.download = Share.file.name;
+    save.removeAttribute('aria-disabled');
+  }).catch((e) => {
+    if (my !== Share.seq) return;
+    console.warn(e);
+    $('#sh-wait').textContent = '画像を作れませんでした';
+    save.hidden = true;
+  });
+}
+
+function closeShare() {
+  const s = $('#share-sheet');
+  if (s.hidden) return;
+  s.hidden = true;
+  Share.seq++;
+  dropShareUrl();
+  const o = Share.opener;
+  Share.opener = null;
+  try { if (o && o.isConnected && !o.closest('[hidden]')) o.focus({ preventScroll: true }); } catch {}
+}
+
+async function copyShare() {
+  const full = `${Share.text || shareText()}\n${PAGE_URL}`;
   try {
-    if (navigator.share) { await navigator.share({ title: 'みんなで鍵解除', text, url: PAGE_URL }); return; }
-  } catch (e) {
-    if (e && e.name === 'AbortError') return;
-  }
-  try {
-    await navigator.clipboard.writeText(`${text} ${PAGE_URL}`);
+    await navigator.clipboard.writeText(full);
     toast('コピーしました。貼りつけて送ってね');
-  } catch {
-    toast('共有できませんでした', true);
-  }
+    return;
+  } catch {}
+  // clipboard が使えないとき（古いブラウザ・http）
+  const ta = el('textarea', { style: 'position:fixed;top:0;left:0;opacity:0', readonly: 'readonly' });
+  ta.value = full;
+  document.body.append(ta);
+  ta.select();
+  let done = false;
+  try { done = document.execCommand('copy'); } catch {}
+  ta.remove();
+  toast(done ? 'コピーしました。貼りつけて送ってね' : 'コピーできませんでした', !done);
 }
 
 function renderMe() {
@@ -981,8 +1113,7 @@ function renderMe() {
 
 function celebrate(rec, fresh) {
   const o = $('#celebrate');
-  const ansN = parseInt(rec.answer, 10);
-  const isMe = S.pend.has(ansN) || S.mine.has(ansN);
+  const isMe = openedByMe(rec);
   $('#cel-title').textContent = isMe ? `あなたが ${rec.k}桁の鍵を開けた！` : `${rec.k}桁の鍵が開いた！`;
   $('#cel-answer').replaceChildren(...rec.answer.split('').map((c) => el('span', { class: 'tile' }, c)));
   $('#cel-by').replaceChildren('開けた人: ', el('b', {}, rec.by), isMe ? el('span', { class: 'you' }, 'あなた！') : '');
@@ -1092,8 +1223,17 @@ function bind() {
   $('#map-open').addEventListener('click', doOpen);
   $('#map-dial').addEventListener('click', mapToDial);
   $('#grid').addEventListener('click', onGridClick);
-  $('#share-dev').addEventListener('click', shareDevice);
-  $('#cel-share').addEventListener('click', shareDevice);
+  $('#share-dev').addEventListener('click', openShare);
+  $('#cel-share').addEventListener('click', openShare);
+  // 共有の窓
+  $('#sh-copy').addEventListener('click', copyShare);
+  $('#sh-close').addEventListener('click', closeShare);
+  $('#sh-bg').addEventListener('click', closeShare);
+  $('#share-sheet').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeShare(); });
+  // X は押した瞬間に文と URL を入れなおす（窓を開いたあとに変わっていても、窓の画像と同じ文で）
+  for (const t of ['pointerdown', 'click']) $('#sh-x').addEventListener(t, () => setXLink($('#sh-x'), Share.text || shareText()));
+  // 画面にもともとある X のボタン: スマホは同じタブで開く
+  if (MOBILE) for (const a of [$('#share-x'), $('#cel-x')]) a.removeAttribute('target');
   $('#cel-close').addEventListener('click', hideCelebrate);
   $('#btn-sound').addEventListener('click', () => {
     S.sound = !S.sound;
@@ -1105,6 +1245,8 @@ function bind() {
   });
   // キーボード: 数字で入れる・←→で場所・↑↓で回す・Enter であける
   document.addEventListener('keydown', (e) => {
+    // 共有の窓が開いているときは Esc で窓だけ閉じる（ダイヤルは動かさない）
+    if (!$('#share-sheet').hidden) { if (e.key === 'Escape') { e.preventDefault(); closeShare(); } return; }
     if (e.target.closest?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (!S.ready || !S.stage) return;
     const k = K();
@@ -1151,4 +1293,4 @@ setTimeout(() => { if (!S.ready && !S.loading) loadSnap(); }, 4000);
 devPanel();
 
 // テストとコンソールから見る
-window.kagi = { S, net, setNumber, dialNum, render, view, toast, VERSION };
+window.kagi = { S, net, setNumber, dialNum, render, view, toast, VERSION, Share, cardModel, modelOpen, modelDone, makeCard, openShare, closeShare };

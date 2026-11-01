@@ -9,8 +9,8 @@
 //   ・切断が1.5秒続いたら帯を出す（すぐ戻る切断ではちらつかせない）
 //   ・送るときは ask()（未接続なら送らずに「つながってから、もう一度押してね」・6秒で返事がなければ失敗）
 //     ※ 送る関数の名前を send にしない（ボタンの変数とぶつかって押しても動かなくなった事故があるため）
-import { VERSION } from './shared/rules.js?v=0.1.0';
-import { API_ORIGIN, WS_URL } from './config.js?v=0.1.0';
+import { VERSION } from './shared/rules.js?v=0.1.1';
+import { API_ORIGIN, WS_URL } from './config.js?v=0.1.1';
 
 const SEQ_TYPES = new Set(['d', 'open', 'stage']);
 export const MSG_OFFLINE = '📡 つながってから、もう一度押してね';

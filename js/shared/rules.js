@@ -1,7 +1,7 @@
 // みんなで鍵解除のきまり（サーバーと画面の両方が読む）
 //   ここは ほかのファイルを import しない（画面では ?v=版 を付けて読むので、同じファイルを2回読まないように）
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.1.1';
 
 export const MAX_DIGITS = 8; // 8桁まで（その先は保存が大きくなるので「全段クリア」）
 export const BLOCK = 10000; // 試し済みの番号を保存する塊（1万番号）

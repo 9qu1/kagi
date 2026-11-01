@@ -12,3 +12,6 @@ export const WS_URL = IS_PROD_PAGE
 // 共有するときの住所（本番は 9qu1.com/kagi/、手元はいま開いている住所）
 export const PAGE_URL = IS_PROD_PAGE ? 'https://9qu1.com/kagi/' : location.origin + location.pathname.replace(/[^/]*$/, '');
 export const IS_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+// 共有の文と画像に入れるもの（画像の住所は手元で作っても本番の住所）
+export const HASHTAG = '#みんなで鍵解除';
+export const SITE_LABEL = '9qu1.com/kagi/';

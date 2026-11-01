@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=0.1.0">
+<link rel="stylesheet" href="style.css?v=0.1.1">
 </head>
 <body>
 <div id="app">
@@ -159,10 +159,31 @@
   </div>
 </div>
 
+<div class="sheet" id="share-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sh-title">
+  <div class="sh-bg" id="sh-bg" aria-hidden="true"></div>
+  <div class="sh-card" id="sh-card" tabindex="-1">
+    <h2 id="sh-title">結果を共有</h2>
+    <div class="sh-img">
+      <img id="sh-img" alt="共有する画像（結果のカード）" width="1200" height="630" hidden>
+      <span class="sh-wait" id="sh-wait">画像を作っています…</span>
+    </div>
+    <p class="sh-text" id="sh-text"></p>
+    <div class="sh-btns">
+      <a class="sh-main" id="sh-save" download="kagi.png" aria-disabled="true">画像を保存</a>
+      <p class="sh-note" id="sh-note">保存した画像は投稿に添付できます</p>
+      <a class="btn-x" id="sh-x" href="https://x.com/intent/tweet" target="_blank" rel="noopener">𝕏 でポスト</a>
+      <div class="sh-row">
+        <button class="btn-share" id="sh-copy" type="button">文とURLをコピー</button>
+        <button class="btn-share" id="sh-close" type="button">閉じる</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="devpanel" class="devpanel" hidden></div>
 <div id="netband" hidden></div>
 <div id="toast" hidden></div>
 <canvas id="fx" aria-hidden="true"></canvas>
-<script type="module" src="js/app.js?v=0.1.0"></script>
+<script type="module" src="js/app.js?v=0.1.1"></script>
 </body>
 </html>
