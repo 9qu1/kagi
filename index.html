@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>みんなで鍵解除｜何桁の鍵まで開けられる？</title>
+<meta name="description" content="みんなで番号を試して鍵を開けるサイト。1桁から始まって、開くたびに桁がふえる。だれかが試した番号は全員の画面で選べなくなる。何桁まで開けられるか、みんなで挑戦中。登録なし・無料。">
+<meta property="og:title" content="みんなで鍵解除｜何桁の鍵まで開けられる？">
+<meta property="og:description" content="だれかが試した番号は、全員の画面で選べなくなる。1桁→2桁→3桁…みんなで何桁まで開けられるか挑戦中。登録なし・無料。">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://9qu1.com/kagi/og.png">
+<meta property="og:url" content="https://9qu1.com/kagi/">
+<link rel="canonical" href="https://9qu1.com/kagi/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#121519">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css?v=0.1.0">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <a class="logo" href="./" aria-label="みんなで鍵解除">
+      <svg class="logo-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 14V10a6 6 0 0 1 12 0v4" fill="none" stroke="#d6dde4" stroke-width="3.2" stroke-linecap="round"/><rect x="5" y="13" width="22" height="16" rx="4" fill="#e6b54a"/><rect x="9" y="18" width="14" height="6" rx="2" fill="#1b1f24"/></svg>
+      <span>みんなで鍵解除</span>
+    </a>
+    <div class="best" title="みんなで何桁の鍵まで開けたか">記録 <b id="best-k">0</b><small>桁</small></div>
+    <button class="icon-btn" id="btn-sound" type="button" aria-label="音を切る" aria-pressed="true">🔊</button>
+  </header>
+
+  <main class="cols">
+    <div class="col col-main">
+      <section class="status" aria-label="いまの鍵">
+        <div class="st-top">
+          <div class="stage-tag"><b id="st-k">1</b><span>桁の鍵</span></div>
+          <div class="online"><i class="live" aria-hidden="true"></i>いま <b id="st-on">1</b>人が挑戦中</div>
+        </div>
+        <div class="meter" aria-hidden="true"><div class="meter-fill" id="st-bar"></div></div>
+        <div class="st-nums">試した <b id="st-tried">0</b> / <span id="st-N">10</span>（<span id="st-pct">0%</span>）</div>
+        <div class="st-odds" id="st-odds">よみこみ中…</div>
+      </section>
+
+      <section class="lockbox" aria-label="鍵">
+        <div class="lock" id="lock">
+          <svg class="shackle" viewBox="0 0 200 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="g-steel" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#6f7983"/><stop offset=".18" stop-color="#e9eef2"/><stop offset=".32" stop-color="#9ba5af"/>
+                <stop offset=".68" stop-color="#9ba5af"/><stop offset=".82" stop-color="#e9eef2"/><stop offset="1" stop-color="#6f7983"/>
+              </linearGradient>
+            </defs>
+            <path d="M38 120 V72 A62 62 0 0 1 162 72 V120" fill="none" stroke="#3b4249" stroke-width="30"/>
+            <path d="M38 120 V72 A62 62 0 0 1 162 72 V120" fill="none" stroke="url(#g-steel)" stroke-width="24"/>
+            <path d="M33 118 V72 A67 67 0 0 1 72 13" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <div class="lock-body">
+            <i class="rivet r1"></i><i class="rivet r2"></i><i class="rivet r3"></i><i class="rivet r4"></i>
+            <div class="plate" id="plate">
+              <div class="dials" id="dials"></div>
+              <div class="stamp" aria-hidden="true">試し済み</div>
+            </div>
+            <div class="lock-hint" id="hint">よみこみ中…</div>
+          </div>
+          <div class="lock-glow" aria-hidden="true"></div>
+        </div>
+        <div class="actions">
+          <button class="btn-open" id="btn-open" type="button" disabled><span id="bo-label">よみこみ中…</span></button>
+          <button class="btn-pick" id="btn-pick" type="button">🎲 おまかせ</button>
+        </div>
+        <p class="me" id="me">あなたは <b id="me-name">…</b>・この鍵で試した数 <b id="me-n">0</b></p>
+      </section>
+
+      <section class="card feed-card" aria-label="みんなの動き">
+        <h2>みんなの動き</h2>
+        <ol class="feed" id="feed"><li class="empty">まだ動きはありません</li></ol>
+      </section>
+    </div>
+
+    <div class="col col-side">
+      <section class="card mapbox" aria-label="番号の地図">
+        <div class="map-head">
+          <h2>番号の地図</h2>
+          <button class="btn-mini" id="map-dial" type="button">ダイヤルの番号へ</button>
+        </div>
+        <nav class="crumbs" id="crumbs" aria-label="地図の場所"></nav>
+        <div class="map-sum" id="map-sum"></div>
+        <div class="grid" id="grid"></div>
+        <div class="map-sel" id="map-sel" hidden>
+          <span>選んだ番号 <b id="map-sel-n"></b></span>
+          <button class="btn-open small" id="map-open" type="button">この番号であける</button>
+        </div>
+        <div class="legend" aria-hidden="true">
+          <span><i class="lg lg-free"></i>まだ（選べる）</span>
+          <span><i class="lg lg-some"></i>試した跡（濃いほど多い）</span>
+          <span><i class="lg lg-x"></i>試し済み（×）</span>
+        </div>
+      </section>
+
+      <section class="card records" aria-label="歴代の鍵">
+        <h2>歴代の鍵 <small id="rec-best"></small></h2>
+        <ol class="rec-list" id="rec-list"></ol>
+      </section>
+
+      <section class="card share" aria-label="みんなを呼ぶ">
+        <h2>みんなを呼ぶ</h2>
+        <p class="share-text" id="share-text"></p>
+        <div class="share-btns">
+          <a class="btn-x" id="share-x" href="https://x.com/intent/tweet" target="_blank" rel="noopener">𝕏 でポスト</a>
+          <button class="btn-share" id="share-dev" type="button">共有する</button>
+        </div>
+      </section>
+
+      <section class="card howto">
+        <h2>遊び方</h2>
+        <ul>
+          <li>ダイヤルを上下に回すか、ダイヤルをタップして数字を入れて「あける」。</li>
+          <li><b>だれかが試した番号は、全員の画面で選べなくなります</b>（灰色の ×）。みんなで手分けして、残りの番号をせばめていきます。</li>
+          <li>開いたら次は1桁ふえた鍵。1桁 → 2桁 → … 8桁まで。みんなで何桁まで開けられるか。</li>
+          <li>試せるのは1秒に1回くらい。名前は自動でつきます。</li>
+          <li>「番号の地図」をたどると、まだ試されていない番号を探せます。</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <a href="https://9qu1.com/" target="_blank" rel="noopener">くぁくぁの自作アプリ</a>
+  </footer>
+</div>
+
+<div class="keypad" id="keypad" hidden role="dialog" aria-label="数字キー">
+  <div class="kp-head"><span id="kp-pos">1桁目</span><button class="kp-close" id="kp-close" type="button" aria-label="数字キーをとじる">とじる</button></div>
+  <div class="kp-keys" id="kp-keys"></div>
+</div>
+
+<div class="overlay" id="celebrate" hidden role="dialog" aria-modal="true" aria-labelledby="cel-title">
+  <div class="cel-bg" aria-hidden="true"><div class="cel-rays"></div></div>
+  <div class="cel-card">
+    <div class="cel-click" aria-hidden="true">カチッ！</div>
+    <h2 id="cel-title"></h2>
+    <div class="cel-answer" id="cel-answer"></div>
+    <p class="cel-by" id="cel-by"></p>
+    <dl class="cel-stats">
+      <div><dt>かかった時間</dt><dd id="cel-ms"></dd></div>
+      <div><dt>試した数</dt><dd id="cel-tries"></dd></div>
+      <div><dt>参加</dt><dd id="cel-players"></dd></div>
+    </dl>
+    <p class="cel-next" id="cel-next"></p>
+    <div class="cel-recs" id="cel-recs" hidden></div>
+    <div class="cel-btns">
+      <a class="btn-x" id="cel-x" href="https://x.com/intent/tweet" target="_blank" rel="noopener">𝕏 でポスト</a>
+      <button class="btn-share" id="cel-share" type="button">共有する</button>
+      <button class="btn-mini" id="cel-close" type="button">とじる</button>
+    </div>
+  </div>
+</div>
+
+<div id="devpanel" class="devpanel" hidden></div>
+<div id="netband" hidden></div>
+<div id="toast" hidden></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script type="module" src="js/app.js?v=0.1.0"></script>
+</body>
+</html>
