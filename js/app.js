@@ -398,6 +398,7 @@ async function doOpen() {
   S.pend.add(n);
   renderOpenBtn();
   const sid = S.stage.sid;
+  window.kazoe?.('play', 'visit'); // 遊ばれた回数（何回試しても1回）
   const r = await net.ask({ t: 'try', s: sid, n });
   S.busy = false;
   S.pend.delete(n);
